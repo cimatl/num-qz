@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>민수기 7문항 퀴즈 앱</title>
+  <style>
+    :root{
+      --bg:#0b0c10;
+      --panel:#12141b;
+      --card:#171a23;
+      --text:#e9ecf1;
+      --muted:#a8b0bf;
+      --line:#2a2f3c;
+      --good:#2ecc71;
+      --bad:#ff6b6b;
+      --accent:#7c5cff;
+      --btn:#1f2430;
+      --shadow: 0 8px 26px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 20% -10%, rgba(124,92,255,.25), transparent 60%),
+                  radial-gradient(900px 500px at 90% 0%, rgba(46,204,113,.12), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+      line-height:1.55;
+    }
+    .app{
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px 14px 36px;
+      min-height: 100svh;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding: 14px 16px;
+      border:1px solid var(--line);
+      background: rgba(18,20,27,.75);
+      backdrop-filter: blur(10px);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+    }
+    .brand{ display:flex; flex-direction:column; gap:2px; }
+    .brand .title{ font-weight: 800; letter-spacing:.2px; font-size: 15px; }
+    .brand .sub{ font-size: 12px; color: var(--muted); }
+    .status{ display:flex; align-items:center; gap:10px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .pill{
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(23,26,35,.7);
+    }
+
+    .panel{
+      border:1px solid var(--line);
+      background: rgba(18,20,27,.62);
+      backdrop-filter: blur(10px);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .panelHeader{
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap: 10px;
+      background: rgba(23,26,35,.55);
+    }
+    .panelHeader h2{ margin:0; font-size: 15px; letter-spacing:.2px; }
+    .panelHeader .hint{ color: var(--muted); font-size: 12px; }
+    .panelBody{ padding: 16px; }
+
+    .grid2{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 860px){ .grid2{ grid-template-columns: 1fr; } }
+
+    .card{
+      border: 1px solid var(--line);
+      background: rgba(23,26,35,.72);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    label{ display:block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"]{
+      width:100%;
+      padding: 12px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(15,17,23,.85);
+      color: var(--text);
+      outline: none;
+    }
+    input[type="text"]:focus{
+      border-color: rgba(124,92,255,.8);
+      box-shadow: 0 0 0 4px rgba(124,92,255,.15);
+    }
+
+    .btnRow{ display:flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    button{
+      appearance:none;
+      border: 1px solid var(--line);
+      background: var(--btn);
+      color: var(--text);
+      padding: 11px 13px;
+      border-radius: 14px;
+      cursor:pointer;
+      font-weight: 650;
+    }
+    button:hover{ filter: brightness(1.06); }
+    button:active{ transform: translateY(1px); }
+    button.primary{
+      background: linear-gradient(135deg, rgba(124,92,255,.95), rgba(124,92,255,.55));
+      border-color: rgba(124,92,255,.7);
+    }
+    button.ghost{ background: rgba(15,17,23,.75); }
+    button.danger{ background: rgba(255,107,107,.14); border-color: rgba(255,107,107,.35); }
+    button:disabled{ cursor:not-allowed; opacity:.55; filter:none; transform:none; }
+
+    .small{ color: var(--muted); font-size: 13px; }
+    .note{ margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .hide{ display:none !important; }
+
+    .qMeta{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap: 10px;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .progressBar{
+      width:100%;
+      height: 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(15,17,23,.8);
+      overflow:hidden;
+    }
+    .progressFill{
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(46,204,113,.85), rgba(124,92,255,.85));
+      border-radius: 999px;
+      transition: width .25s ease;
+    }
+    .qTitle{ font-size: 16px; font-weight: 800; margin: 0 0 10px; }
+    .choices{ display:flex; flex-direction:column; gap: 10px; }
+    .choice{
+      display:flex;
+      align-items:flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(42,47,60,.9);
+      background: rgba(15,17,23,.55);
+      cursor:pointer;
+    }
+    .choice:hover{ border-color: rgba(124,92,255,.55); }
+    .choice input{ margin-top: 4px; }
+    .choice .text{ color: var(--text); font-size: 14px; }
+
+    .feedbackBox{
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(15,17,23,.55);
+      display:none;
+    }
+    .feedbackBox.good{ border-color: rgba(46,204,113,.35); }
+    .feedbackBox.bad{ border-color: rgba(255,107,107,.35); }
+    .tag{
+      display:inline-block;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(23,26,35,.7);
+      color: var(--muted);
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    .tag.good{ border-color: rgba(46,204,113,.35); color: rgba(46,204,113,.95); }
+    .tag.bad{ border-color: rgba(255,107,107,.35); color: rgba(255,107,107,.95); }
+
+    .score{
+      font-size: 30px;
+      font-weight: 900;
+      margin: 2px 0 6px;
+    }
+    .ok{ color: var(--good); }
+    .bad{ color: var(--bad); }
+
+    .reviewList{ display:flex; flex-direction:column; gap: 10px; margin-top: 10px; }
+    .reviewItem{
+      border: 1px solid var(--line);
+      background: rgba(15,17,23,.55);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .reviewHead{ display:flex; justify-content:space-between; gap:10px; align-items:flex-start; margin-bottom: 8px; }
+    .reviewQ{ font-weight: 800; font-size: 14px; }
+    .kv{ margin: 6px 0; font-size: 13px; color: var(--muted); }
+    .kv b{ color: var(--text); }
+
+    .footer{
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: auto;
+      padding: 10px 4px 0;
+      text-align:center;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="title">민수기 7문항 퀴즈 앱</div>
+        <div class="sub">임재/말씀의 동행이 ‘노예 → 하나님의 백성’ 정체성을 빚는다</div>
+      </div>
+      <div class="status">
+        <div class="pill" id="statusProgress">대기</div>
+        <div class="pill" id="statusAnswered">응답 0/7</div>
+      </div>
+    </div>
+
+    <!-- START VIEW -->
+    <section class="panel" id="startView">
+      <div class="panelHeader">
+        <h2>시작</h2>
+        <div class="hint">학생 정보 입력 후 ‘퀴즈 시작’</div>
+      </div>
+      <div class="panelBody">
+        <div class="grid2">
+          <div class="card">
+            <label for="studentName">이름</label>
+            <input id="studentName" type="text" placeholder="예: 홍길동" autocomplete="name" />
+            <div class="note">선택 입력(결과 화면에 표시)</div>
+          </div>
+          <div class="card">
+            <label for="studentId">학번</label>
+            <input id="studentId" type="text" placeholder="예: 20251234" inputmode="numeric" />
+            <div class="note">선택 입력(결과 화면에 표시)</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <div class="small">
+            ✅ 문항 수: 7문항(객관식)<br/>
+            ✅ 각 문항: 선택 → 확인(피드백) → 다음<br/>
+            ✅ 권장 본문: 민 9:15–23; 민 13–14
+          </div>
+          <div class="btnRow">
+            <button class="primary" id="startBtn">퀴즈 시작</button>
+            <button class="ghost" id="loadLastBtn" title="이 기기에서 마지막 결과가 저장되어 있으면 불러옵니다.">마지막 결과 보기</button>
+            <button class="danger" id="clearStorageBtn" title="이 기기 저장정보(이름/학번/마지막 결과)를 삭제합니다.">저장정보 삭제</button>
+          </div>
+          <div class="note">※ 이 앱은 단일 HTML 파일로 동작하며, 브라우저(localStorage)에만 마지막 결과가 저장됩니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUIZ VIEW -->
+    <section class="panel hide" id="quizView">
+      <div class="panelHeader">
+        <h2 id="quizHeader">문항</h2>
+        <div class="hint" id="quizHint">선택 후 ‘확인’하면 피드백이 표시됩니다</div>
+      </div>
+      <div class="panelBody">
+        <div class="qMeta">
+          <div><span id="qIndex">1</span>/<span id="qTotal">7</span></div>
+          <div>진행률: <span id="qPct">0%</span></div>
+        </div>
+        <div class="progressBar" aria-label="진행률">
+          <div class="progressFill" id="progressFill"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <div class="qTitle" id="qTitle"></div>
+          <div class="choices" id="choices"></div>
+
+          <div class="btnRow">
+            <button class="ghost" id="prevBtn">이전</button>
+            <button class="primary" id="checkBtn" disabled>확인(피드백)</button>
+            <button class="primary" id="nextBtn" disabled>다음</button>
+            <button class="danger" id="quitBtn" title="퀴즈를 중단하고 시작 화면으로 돌아갑니다.">중단</button>
+          </div>
+
+          <div class="feedbackBox" id="feedbackBox"></div>
+          <div class="note" id="qNote">※ ‘확인’을 누르면 해당 문항의 답안이 잠깁니다(수정 불가).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULT VIEW -->
+    <section class="panel hide" id="resultView">
+      <div class="panelHeader">
+        <h2>결과</h2>
+        <div class="hint">정답/오답 + 피드백</div>
+      </div>
+      <div class="panelBody">
+        <div class="card">
+          <div class="kv" id="whoLine"></div>
+          <div class="score" id="scoreLine"></div>
+          <div class="small" id="summaryLine"></div>
+          <div class="btnRow">
+            <button class="primary" id="retryBtn">다시 풀기</button>
+            <button class="ghost" id="backHomeBtn">홈으로</button>
+            <button class="ghost" id="copyResultBtn">결과 복사</button>
+          </div>
+          <div class="note">※ 결과는 이 기기 브라우저에 “마지막 결과”로 저장됩니다.</div>
+        </div>
+
+        <div class="reviewList" id="reviewList"></div>
+      </div>
+    </section>
+
+    <div class="footer">© Numbers Quiz App — 단일 HTML 파일</div>
+  </div>
+
+  <script>
+    // ====== 퀴즈 데이터(사용자가 제공한 Q1–Q7 그대로) ======
+    const QUIZ = {
+      title: "민수기 7문항 퀴즈",
+      questions: [
+        {
+          q: "Q1. 민 9:15–23에서 공동체의 이동/정지를 실제로 결정하는 것은 무엇인가?",
+          choices: ["모세의 판단", "회중의 다수결", "여호와의 명령(구름의 움직임)", "정탐꾼들의 보고"],
+          correct: 2,
+          feedback: "본문은 “여호와의 명령에 따라 머물고/떠남”을 반복(9:18, 22–23)."
+        },
+        {
+          q: "Q2. 민 9:15–23의 반복 패턴(머묾/출발)이 형성하는 정체성에 가장 가까운 것은?",
+          choices: ["통제와 예측으로 안전을 확보하는 정체성", "임재/말씀에 반응하며 머물고 움직이는 정체성", "군사력과 인원 규모로 자신을 규정하는 정체성", "감정에 따라 즉흥적으로 움직이는 정체성"],
+          correct: 1,
+          feedback: "정체성의 핵심은 ‘내가 통제’가 아니라 ‘임재/명령에 반응’이다."
+        },
+        {
+          q: "Q3. 민 13–14의 핵심 위기는 무엇인가?",
+          choices: ["물 부족으로 인한 생존 위기", "약속의 땅 문턱에서의 불신/거부", "성막 건축 실패로 인한 혼란", "왕정 도입을 둘러싼 갈등"],
+          correct: 1,
+          feedback: "정탐 후 공동체가 “못 간다/돌아가자”(14:1–4)로 결론 내리는 위기."
+        },
+        {
+          q: "Q4. 민 14장에서 “돌아가자(애굽으로)”는 정체성 차원에서 무엇을 뜻하는가?",
+          choices: ["더 빠른 길을 선택하는 전략", "노예 체제/안전 신화로의 회귀 욕망", "잠깐의 휴식과 재정비", "예배 장소를 바꾸는 결정"],
+          correct: 1,
+          feedback: "지리적 회귀가 아니라 “누구의 백성으로 살 것인가”를 뒤집는 선택(14:2–4)."
+        },
+        {
+          q: "Q5. 민 14장에서 옛 세대 중 약속의 땅에 들어갈 자로 남는 인물은 누구인가?",
+          choices: ["고라와 다단", "미리암과 아론", "갈렙과 여호수아", "발락과 발람"],
+          correct: 2,
+          feedback: "소수의 신뢰 담론(14:6–9)과 입성 약속(14:30)."
+        },
+        {
+          q: "Q6. 민수기 광야 40년을 ‘정체성 형성’으로 해석할 때 가장 적절한 설명은 무엇인가?",
+          choices: ["단순히 거리 계산의 결과다", "광야에서 노예 상상력이 죽고 백성 습관이 형성되는 세대 단위의 시간이다", "군사 전투력을 키우는 훈련 기간이다", "하나님이 길을 몰라서 오래 걸렸다"],
+          correct: 1,
+          feedback: "40년은 ‘세대 전환’과 연결(14:29–35; 26장)."
+        },
+        {
+          q: "Q7. 오늘 수업의 핵심 결론으로 가장 적절한 것은 무엇인가?",
+          choices: ["질서만 잘 세우면 자동으로 백성이 된다", "이동은 목적이 없고 그 자체가 전부다", "말씀/임재의 동행이 노예를 하나님의 백성이로 빚는다", "광야는 실패의 상징일 뿐이며 의미가 없다"],
+          correct: 2,
+          feedback: "민 9의 임재-명령 리듬 + 민 13–14의 담론 충돌을 한 문장으로 요약."
+        }
+      ]
+    };
+
+    // (오타 방지) Q7 보기 문장 사용자가 준 그대로는 “백성이”가 아니라 “백성이 되어” 뉘앙스인데,
+    // 위 보기 문장은 UI용이므로 필요하면 아래에서 수정 가능합니다.
+
+    // ====== 상태 ======
+    const state = {
+      name: "",
+      sid: "",
+      idx: 0,
+      selected: new Array(QUIZ.questions.length).fill(null),
+      locked: new Array(QUIZ.questions.length).fill(false) // 확인 후 잠금
+    };
+
+    // ====== DOM ======
+    const el = (id) => document.getElementById(id);
+    const startView = el("startView");
+    const quizView = el("quizView");
+    const resultView = el("resultView");
+
+    const statusProgress = el("statusProgress");
+    const statusAnswered = el("statusAnswered");
+
+    const studentName = el("studentName");
+    const studentId = el("studentId");
+
+    const startBtn = el("startBtn");
+    const loadLastBtn = el("loadLastBtn");
+    const clearStorageBtn = el("clearStorageBtn");
+
+    const qIndex = el("qIndex");
+    const qTotal = el("qTotal");
+    const qPct = el("qPct");
+    const progressFill = el("progressFill");
+    const qTitle = el("qTitle");
+    const choicesWrap = el("choices");
+
+    const prevBtn = el("prevBtn");
+    const checkBtn = el("checkBtn");
+    const nextBtn = el("nextBtn");
+    const quitBtn = el("quitBtn");
+
+    const feedbackBox = el("feedbackBox");
+
+    const whoLine = el("whoLine");
+    const scoreLine = el("scoreLine");
+    const summaryLine = el("summaryLine");
+    const reviewList = el("reviewList");
+    const retryBtn = el("retryBtn");
+    const backHomeBtn = el("backHomeBtn");
+    const copyResultBtn = el("copyResultBtn");
+
+    // ====== 유틸 ======
+    function show(view){
+      startView.classList.add("hide");
+      quizView.classList.add("hide");
+      resultView.classList.add("hide");
+      view.classList.remove("hide");
+    }
+    function answeredCount(){
+      return state.locked.filter(Boolean).length;
+    }
+    function setStatus(){
+      if (quizView.classList.contains("hide")){
+        statusProgress.textContent = "대기";
+      } else {
+        statusProgress.textContent = `${state.idx+1}/${QUIZ.questions.length}`;
+      }
+      statusAnswered.textContent = `응답 ${answeredCount()}/${QUIZ.questions.length}`;
+    }
+    function calcScore(){
+      let score = 0;
+      for (let i=0; i<QUIZ.questions.length; i++){
+        if (state.locked[i] && state.selected[i] === QUIZ.questions[i].correct) score++;
+      }
+      return score;
+    }
+    function pctDone(){
+      return Math.round((answeredCount() / QUIZ.questions.length) * 100);
+    }
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    // ====== 렌더링 ======
+    function renderQuestion(){
+      const total = QUIZ.questions.length;
+      qTotal.textContent = total;
+      qIndex.textContent = state.idx + 1;
+
+      const pct = pctDone();
+      qPct.textContent = `${pct}%`;
+      progressFill.style.width = `${pct}%`;
+
+      const item = QUIZ.questions[state.idx];
+      qTitle.textContent = item.q;
+
+      // choices
+      choicesWrap.innerHTML = "";
+      const current = state.selected[state.idx];
+      const isLocked = state.locked[state.idx];
+
+      item.choices.forEach((c, i) => {
+        const id = `q${state.idx}_c${i}`;
+        const label = document.createElement("label");
+        label.className = "choice";
+        label.setAttribute("for", id);
+
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = `q${state.idx}`;
+        input.id = id;
+        input.value = i;
+        input.checked = (current === i);
+        input.disabled = isLocked;
+
+        input.addEventListener("change", () => {
+          state.selected[state.idx] = i;
+          checkBtn.disabled = false;
+          // 확인 전에는 다음 비활성
+          nextBtn.disabled = true;
+        });
+
+        const text = document.createElement("div");
+        text.className = "text";
+        text.textContent = c;
+
+        label.appendChild(input);
+        label.appendChild(text);
+        choicesWrap.appendChild(label);
+      });
+
+      // feedback box
+      feedbackBox.style.display = "none";
+      feedbackBox.className = "feedbackBox";
+      feedbackBox.textContent = "";
+
+      // nav buttons
+      prevBtn.disabled = (state.idx === 0);
+      const isLast = state.idx === total - 1;
+
+      // check/next states
+      if (isLocked){
+        checkBtn.disabled = true;
+        nextBtn.disabled = false;
+        nextBtn.textContent = isLast ? "결과 보기" : "다음";
+        showFeedback(); // 이미 잠긴 문항이면 피드백 보여주기
+      } else {
+        checkBtn.disabled = (state.selected[state.idx] === null);
+        nextBtn.disabled = true;
+        nextBtn.textContent = isLast ? "결과 보기" : "다음";
+      }
+
+      setStatus();
+    }
+
+    function showFeedback(){
+      const item = QUIZ.questions[state.idx];
+      const user = state.selected[state.idx];
+      const ok = (user === item.correct);
+
+      const correctText = item.choices[item.correct];
+      const userText = user === null ? "미응답" : item.choices[user];
+
+      feedbackBox.style.display = "block";
+      feedbackBox.className = "feedbackBox " + (ok ? "good" : "bad");
+      feedbackBox.innerHTML =
+        `<span class="tag ${ok ? "good":"bad"}">${ok ? "정답" : "오답"}</span>` +
+        `<span class="small">내 답: <b>${escapeHtml(userText)}</b> · 정답: <b>${escapeHtml(correctText)}</b></span>` +
+        `<div class="note" style="margin-top:8px;">피드백: ${escapeHtml(item.feedback)}</div>`;
+    }
+
+    // ====== 결과 ======
+    function finishQuiz(){
+      const score = calcScore();
+      const total = QUIZ.questions.length;
+
+      const n = (state.name || "").trim();
+      const sid = (state.sid || "").trim();
+      const who = [];
+      if (n) who.push(`이름: ${n}`);
+      if (sid) who.push(`학번: ${sid}`);
+      whoLine.textContent = who.length ? who.join(" · ") : "학생 정보 미입력";
+
+      scoreLine.innerHTML = `점수: <span class="${score>=5 ? "ok":"bad"}">${score}</span> / ${total}`;
+      summaryLine.textContent = `응답(확인 완료) ${answeredCount()}/${total} · 진행률 ${pctDone()}%`;
+
+      // 리뷰
+      reviewList.innerHTML = "";
+      QUIZ.questions.forEach((q, i) => {
+        const user = state.selected[i];
+        const correct = q.correct;
+        const ok = state.locked[i] && (user === correct);
+
+        const item = document.createElement("div");
+        item.className = "reviewItem";
+
+        const head = document.createElement("div");
+        head.className = "reviewHead";
+
+        const qText = document.createElement("div");
+        qText.className = "reviewQ";
+        qText.textContent = q.q;
+
+        const tag = document.createElement("div");
+        tag.className = `tag ${ok ? "good" : "bad"}`;
+        tag.textContent = state.locked[i] ? (ok ? "정답" : "오답") : "미확인";
+
+        head.appendChild(qText);
+        head.appendChild(tag);
+
+        const ua = (user === null) ? "미응답" : q.choices[user];
+        const ca = q.choices[correct];
+
+        const kv1 = document.createElement("div");
+        kv1.className = "kv";
+        kv1.innerHTML = `내 답: <b>${escapeHtml(ua)}</b>`;
+
+        const kv2 = document.createElement("div");
+        kv2.className = "kv";
+        kv2.innerHTML = `정답: <b>${escapeHtml(ca)}</b>`;
+
+        const ex = document.createElement("div");
+        ex.className = "kv";
+        ex.innerHTML = `피드백: <b>${escapeHtml(q.feedback)}</b>`;
+
+        item.appendChild(head);
+        item.appendChild(kv1);
+        item.appendChild(kv2);
+        item.appendChild(ex);
+
+        reviewList.appendChild(item);
+      });
+
+      saveLastResult();
+      show(resultView);
+      statusProgress.textContent = "완료";
+      setStatus();
+    }
+
+    // ====== 저장/불러오기 ======
+    const LS_KEY = "numbers_quiz_app_last";
+    function saveLastResult(){
+      const payload = {
+        savedAt: new Date().toISOString(),
+        name: state.name,
+        sid: state.sid,
+        idx: state.idx,
+        selected: state.selected,
+        locked: state.locked,
+        score: calcScore(),
+        total: QUIZ.questions.length
+      };
+      localStorage.setItem(LS_KEY, JSON.stringify(payload));
+      localStorage.setItem("numbers_quiz_app_profile", JSON.stringify({name: state.name, sid: state.sid}));
+    }
+    function loadProfile(){
+      try{
+        const raw = localStorage.getItem("numbers_quiz_app_profile");
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        studentName.value = p.name || "";
+        studentId.value = p.sid || "";
+      }catch(e){}
+    }
+    function loadLastResult(){
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return null;
+      try{ return JSON.parse(raw); }catch(e){ return null; }
+    }
+    function clearStorage(){
+      localStorage.removeItem(LS_KEY);
+      localStorage.removeItem("numbers_quiz_app_profile");
+    }
+
+    // ====== 이벤트 ======
+    startBtn.addEventListener("click", () => {
+      state.name = studentName.value.trim();
+      state.sid = studentId.value.trim();
+
+      state.idx = 0;
+      state.selected = new Array(QUIZ.questions.length).fill(null);
+      state.locked = new Array(QUIZ.questions.length).fill(false);
+
+      show(quizView);
+      setStatus();
+      renderQuestion();
+    });
+
+    loadLastBtn.addEventListener("click", () => {
+      const last = loadLastResult();
+      if (!last){
+        alert("저장된 마지막 결과가 없습니다.");
+        return;
+      }
+      state.name = last.name || "";
+      state.sid = last.sid || "";
+      state.idx = 0;
+      state.selected = Array.isArray(last.selected) ? last.selected.slice(0, QUIZ.questions.length) : new Array(QUIZ.questions.length).fill(null);
+      state.locked = Array.isArray(last.locked) ? last.locked.slice(0, QUIZ.questions.length) : new Array(QUIZ.questions.length).fill(false);
+      show(resultView);
+      // 결과 렌더를 위해 finishQuiz 로직 일부 재사용
+      finishQuiz();
+    });
+
+    clearStorageBtn.addEventListener("click", () => {
+      if (!confirm("이 기기 저장정보(이름/학번/마지막 결과)를 삭제할까요?")) return;
+      clearStorage();
+      alert("삭제되었습니다.");
+      loadLastBtn.disabled = true;
+      loadLastBtn.title = "저장된 결과가 없습니다.";
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (state.idx > 0){
+        state.idx--;
+        renderQuestion();
+      }
+    });
+
+    checkBtn.addEventListener("click", () => {
+      if (state.selected[state.idx] === null) return;
+
+      // 잠금
+      state.locked[state.idx] = true;
+
+      // 피드백 표시
+      showFeedback();
+
+      // 다음 활성
+      nextBtn.disabled = false;
+      checkBtn.disabled = true;
+
+      // 상태 갱신
+      setStatus();
+      const total = QUIZ.questions.length;
+      const isLast = state.idx === total - 1;
+      nextBtn.textContent = isLast ? "결과 보기" : "다음";
+    });
+
+    nextBtn.addEventListener("click", () => {
+      const total = QUIZ.questions.length;
+      const isLast = state.idx === total - 1;
+      if (isLast){
+        finishQuiz();
+        return;
+      }
+      state.idx++;
+      renderQuestion();
+    });
+
+    quitBtn.addEventListener("click", () => {
+      if (!confirm("퀴즈를 중단하고 홈으로 돌아갈까요? (현재 진행은 저장되지 않습니다)")) return;
+      show(startView);
+      statusProgress.textContent = "대기";
+      setStatus();
+    });
+
+    retryBtn.addEventListener("click", () => {
+      // 이름/학번 유지하고 재시작
+      studentName.value = state.name || studentName.value;
+      studentId.value = state.sid || studentId.value;
+      show(startView);
+      setStatus();
+    });
+
+    backHomeBtn.addEventListener("click", () => {
+      show(startView);
+      setStatus();
+    });
+
+    copyResultBtn.addEventListener("click", async () => {
+      const score = calcScore();
+      const total = QUIZ.questions.length;
+      const n = (state.name || "").trim();
+      const sid = (state.sid || "").trim();
+
+      const header = `[민수기 퀴즈 결과] ${n ? n : "이름미입력"} ${sid ? "(" + sid + ")" : ""} — ${score}/${total}`;
+      const lines = QUIZ.questions.map((q, i) => {
+        const user = state.selected[i];
+        const ua = (user === null) ? "미응답" : q.choices[user];
+        const ca = q.choices[q.correct];
+        const ok = (state.locked[i] && user === q.correct) ? "O" : (state.locked[i] ? "X" : "-");
+        return `${i+1}. ${ok} | 내답: ${ua} | 정답: ${ca}`;
+      });
+      const text = [header, ...lines].join("\n");
+
+      try{
+        await navigator.clipboard.writeText(text);
+        alert("결과가 클립보드에 복사되었습니다.");
+      }catch(e){
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        alert("결과가 복사되었습니다(호환 모드).");
+      }
+    });
+
+    // ====== 초기화 ======
+    function init(){
+      loadProfile();
+      show(startView);
+      setStatus();
+      const last = loadLastResult();
+      if (!last){
+        loadLastBtn.disabled = true;
+        loadLastBtn.title = "저장된 결과가 없습니다.";
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
